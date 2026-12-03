@@ -18,6 +18,7 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#1d1840 0,transparent 60%),var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding-bottom:90px}
+body.has-cart{padding-bottom:220px}
 a{color:var(--acc2)}
 .wrap{max-width:1000px;margin:0 auto;padding:0 18px}
 header.hero{padding:56px 0 28px}
@@ -49,10 +50,18 @@ h1{font-size:clamp(44px,9vw,84px);line-height:1;margin:10px 0 12px;font-weight:8
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#0b0b10}
 .btn:hover{filter:brightness(1.12)}
 .btn.sel{background:var(--acc2);border-color:var(--acc2);color:#0b0b10}
-.bundlebar{position:fixed;left:0;right:0;bottom:0;background:#12121a;border-top:1px solid var(--acc);padding:10px 18px;display:none;z-index:30}
-.bundlebar.on{display:block}
-.bundlebar .in{max-width:1000px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.bundlebar small{color:var(--mute)}
+.cartbar{position:fixed;left:0;right:0;bottom:0;background:#12121a;border-top:1px solid var(--acc);padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));display:none;z-index:30;box-shadow:0 -10px 28px rgba(0,0,0,.4)}
+.cartbar.on{display:block}
+.cartbar .in{max-width:1000px;margin:0 auto}
+.cartbar .hd{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.cartbar .items{margin:8px 0 0;display:flex;flex-direction:column;gap:6px;max-height:36vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.cartbar .item{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.cartbar .item .nm{font-weight:700;text-transform:capitalize;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cartbar .item .meta{margin:0;flex-shrink:0}
+.cartbar .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.cartbar .acts .btn{flex:1;min-width:140px;text-align:center}
+.cartbar small{color:var(--mute)}
+.btn.rm{padding:6px 10px;font-size:13px;flex:0}
 section.info-sec{margin-top:46px;padding-top:6px}
 h2{font-size:22px;margin:0 0 10px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
@@ -68,6 +77,7 @@ footer{margin-top:50px;padding:24px 0;border-top:1px solid var(--line);color:var
  .crow{grid-template-columns:1fr 1fr}.crow .q{grid-column:1/-1}
  .beat{grid-template-columns:auto 1fr}.buy{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}.buy .btn{flex:1}
  .grid3{grid-template-columns:1fr}
+ .cartbar .acts{flex-direction:column}.cartbar .acts .btn{width:100%;min-width:0}
 }
 </style>
 </head>
@@ -82,7 +92,7 @@ footer{margin-top:50px;padding:24px 0;border-top:1px solid var(--line);color:var
     <span class="chip"><b>$50</b> WAV lease</span>
     <span class="chip"><b>$75</b> any 5 beats (MP3)</span>
   </div>
-  <div class="notice" id="notice">Online checkout is open. Buy takes you to Stripe — enter the beat name(s) when asked. Your full file is emailed after payment. Questions: 1sereneprod@gmail.com.</div>
+  <div class="notice" id="notice">Online checkout is open. Add the beats you want, then check out with Stripe. Your full file is emailed after payment. Questions: 1sereneprod@gmail.com.</div>
 </header>
 
 <div class="controls" role="search">
@@ -102,7 +112,7 @@ footer{margin-top:50px;padding:24px 0;border-top:1px solid var(--line);color:var
   <div class="grid3">
     <div class="card"><h3>MP3 lease</h3><div class="p">$20</div><p>One beat as a full-length MP3.</p></div>
     <div class="card"><h3>WAV lease</h3><div class="p">$50</div><p>One beat as a full-quality WAV (available on most beats).</p></div>
-    <div class="card"><h3>5-beat bundle</h3><div class="p">$75</div><p>Any 5 beats as MP3s. Tap “+ Bundle” on five beats, then order from the bar at the bottom.</p></div>
+    <div class="card"><h3>5-beat bundle</h3><div class="p">$75</div><p>Add any 5 MP3s to your cart and checkout is $75.</p></div>
   </div>
 </section>
 
@@ -124,44 +134,97 @@ footer{margin-top:50px;padding:24px 0;border-top:1px solid var(--line);color:var
 </footer>
 </div>
 
-<div class="bundlebar" id="bundlebar"><div class="in">
-  <div><b id="bcount">0</b>/5 beats chosen for the $75 bundle<br><small id="bnames"></small></div>
-  <div><button class="btn" id="bclear" type="button">Clear</button> <a class="btn pri" id="border" href="#" aria-disabled="true">Order bundle · $75</a></div>
+<div class="cartbar" id="cartbar" hidden><div class="in">
+  <div class="hd">
+    <div><b id="ccount">0</b> in cart · <b id="ctotal">$0</b><br><small id="cnote"></small></div>
+    <button class="btn" id="cclear" type="button">Clear cart</button>
+  </div>
+  <div class="items" id="citems"></div>
+  <div class="acts" id="cacts"></div>
 </div></div>
 
 <audio id="aud" preload="none"></audio>
 <script>
 /* ============================================================
-   STRIPE PAYMENT LINKS
-   If a URL is filled in, the Buy button goes to Stripe checkout instead
-   of opening an email order request. Buyers enter the beat name(s) in a
-   required "Beat name(s)" field on the Stripe checkout page.
-     PAY.mp3           -> $20 MP3 lease
-     PAY.wav           -> $50 WAV lease
-     PAY.bundle        -> $75 five-beat bundle (MP3)
-     PAY.beats["id"]   -> optional per-beat override { mp3, wav }
+   STRIPE PAYMENT LINKS (prod serene)
+   Cart checkout opens a payment link with ?client_reference_id=
+   set to the beat IDs (letters, numbers, dashes, underscores,
+   max 200 chars), joined by underscores. Quantity is built into
+   the link itself because Payment Links do not accept a quantity
+   URL parameter. Exactly 5 MP3s use the $75 bundle link.
    Delivery/contact email: 1sereneprod@gmail.com
    ============================================================ */
 const PAY = {
-  mp3: "https://buy.stripe.com/dRmfZg1HV3W6bVOfxm5J601",
-  wav: "https://buy.stripe.com/8x2dR83Q39gqf801Gw5J600",
-  bundle: "https://buy.stripe.com/bJe7sK9anfEO7Fy4SI5J602",
-  beats: {}
+  mp3: {
+    1: "https://buy.stripe.com/14AcN45YbgIS6Bu70Q5J603",
+    2: "https://buy.stripe.com/8x25kCgCP3W62legBq5J606",
+    3: "https://buy.stripe.com/dRm28q1HV2S24tmbh65J607",
+    4: "https://buy.stripe.com/aFa7sKdqDeAK9NGeti5J608",
+    6: "https://buy.stripe.com/8x27sK0DR0JUcZSad25J609",
+    7: "https://buy.stripe.com/9B6dR8cmzgIS9NG3OE5J60a",
+    8: "https://buy.stripe.com/dRm6oG3Q378i7Fyad25J60b"
+  },
+  wav: {
+    1: "https://buy.stripe.com/eVq00i3Q3gISaRKbh65J604",
+    2: "https://buy.stripe.com/8x26oG2LZcsC6Bu3OE5J60c",
+    3: "https://buy.stripe.com/28E3cu86jfEO2le4SI5J60d",
+    4: "https://buy.stripe.com/7sY6oG3Q3fEOcZSfxm5J60e",
+    5: "https://buy.stripe.com/8x200i0DR1NYcZScla5J60f",
+    6: "https://buy.stripe.com/00w14m9aneAK0d698Y5J60g",
+    7: "https://buy.stripe.com/fZu28q3Q3eAKgc484U5J60h",
+    8: "https://buy.stripe.com/28E9AS72f50ae3Wad25J60i"
+  },
+  bundle: "https://buy.stripe.com/5kQaEW0DRboyf80gBq5J605"
 };
 const EMAIL = "1sereneprod@gmail.com";
 const PRICE = {mp3:20, wav:50, bundle:75};
+const MAX_PER_TYPE = 8;
+const CART_KEY = "serene-cart";
 const $ = s => document.querySelector(s);
-let beats = [], bundle = [], current = null;
+let beats = [], cart = [], current = null;
 const aud = $('#aud');
 const fmt = s => { s=Math.max(0,Math.floor(s||0)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function mail(subject, body){ return 'mailto:'+EMAIL+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body); }
-function buyLink(b, type){
-  const p = (PAY.beats[b.id] && PAY.beats[b.id][type]) || PAY[type];
-  if (p) return {href:p, ext:true};
-  const lic = type==='wav' ? 'WAV lease ($50)' : 'MP3 lease ($20)';
-  return {href: mail('Beat order: '+b.t+' – '+lic,
-    'Hi, I\'d like to order:\n\nBeat: '+b.t+' ('+b.bpm+' BPM'+(b.k?', '+b.k:'')+')\nLicense: '+lic+'\n\nPlease send payment details.\n\nName:\nArtist/project name (for credit):\n'), ext:false};
+function idsOf(type){ return cart.filter(x=>x.type===type).map(x=>x.id); }
+function refOf(ids){ return ids.join('_'); }
+function inCart(id, type){ return cart.some(x=>x.id===id && x.type===type); }
+function canAdd(id, type){
+  if(inCart(id, type)) return false;
+  const ids = idsOf(type).concat(id);
+  if(ids.length > MAX_PER_TYPE) return false;
+  const ref = refOf(ids);
+  return /^[A-Za-z0-9_-]{1,200}$/.test(ref);
+}
+function checkoutUrl(type){
+  const ids = idsOf(type);
+  if(!ids.length) return null;
+  const ref = refOf(ids);
+  if(!/^[A-Za-z0-9_-]{1,200}$/.test(ref)) return null;
+  let url;
+  if(type==='mp3' && ids.length===5) url = PAY.bundle;
+  else url = PAY[type] && PAY[type][ids.length];
+  if(!url) return null;
+  return url + (url.indexOf('?')>=0 ? '&' : '?') + 'client_reference_id=' + encodeURIComponent(ref);
+}
+function mp3Total(n){ return n===5 ? PRICE.bundle : n*PRICE.mp3; }
+function saveCart(){ try{ localStorage.setItem(CART_KEY, JSON.stringify(cart)); }catch(e){} }
+function loadCart(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(CART_KEY)||'[]');
+    if(Array.isArray(raw)) cart = raw.filter(x=>x && typeof x.id==='string' && (x.type==='mp3'||x.type==='wav'));
+  }catch(e){ cart = []; }
+}
+function addOrRemove(id, type){
+  if(inCart(id, type)){
+    cart = cart.filter(x=>!(x.id===id && x.type===type));
+  } else {
+    if(!canAdd(id, type)){
+      alert('Checkout is limited to 8 of each file type, or a shorter list if the order reference would get too long. Check out what you have, then add more.');
+      return;
+    }
+    cart.push({id, type});
+  }
+  saveCart(); updCart(); render();
 }
 function render(){
   const q=$('#q').value.trim().toLowerCase(), key=$('#key').value, sort=$('#sort').value;
@@ -171,29 +234,50 @@ function render(){
   L.sort(cmp);
   $('#count').textContent = L.length+' of '+beats.length+' beats';
   $('#list').innerHTML = L.map(b=>{
-    const m=buyLink(b,'mp3'), w=buyLink(b,'wav'), inb=bundle.includes(b.id);
+    const hasM=inCart(b.id,'mp3'), hasW=inCart(b.id,'wav');
     const dt=new Date(b.d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
     return '<article class="beat'+(current===b.id?' playing':'')+'" data-id="'+b.id+'">'+
      '<button class="play" type="button" aria-label="Play '+esc(b.t)+'">'+(current===b.id&&!aud.paused?'❚❚':'▶')+'</button>'+
      '<div class="info"><div class="title">'+esc(b.t)+'</div>'+
      '<div class="meta"><span class="tag">'+b.bpm+' BPM</span><span class="tag">'+(b.k?esc(b.k):'key n/a')+'</span><span>'+dt+'</span></div>'+
      '<div class="bar" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0" tabindex="0"><i></i></div><div class="time">0:00 / 1:00 preview</div></div>'+
-     '<div class="buy"><a class="btn pri" href="'+esc(m.href)+'"'+(m.ext?' target="_blank" rel="noopener"':'')+'>Buy MP3 · $20</a>'+
-     (b.w?'<a class="btn" href="'+esc(w.href)+'"'+(w.ext?' target="_blank" rel="noopener"':'')+'>Buy WAV · $50</a>':'<span class="fine" style="text-align:center">MP3 only</span>')+
-     '<button class="btn bund'+(inb?' sel':'')+'" type="button">'+(inb?'✓ In bundle':'+ Bundle (5 for $75)')+'</button></div></article>';
+     '<div class="buy"><button class="btn pri'+(hasM?' sel':'')+'" type="button" data-add="mp3">'+(hasM?'In cart · MP3':'Add MP3 · $20')+'</button>'+
+     (b.w?'<button class="btn'+(hasW?' sel':'')+'" type="button" data-add="wav">'+(hasW?'In cart · WAV':'Add WAV · $50')+'</button>':'<span class="fine" style="text-align:center">MP3 only</span>')+
+     '</div></article>';
   }).join('') || '<p class="fine">No beats match those filters.</p>';
 }
-function updBundle(){
-  const n=bundle.length, bar=$('#bundlebar'), a=$('#border');
+function updCart(){
+  const bar=$('#cartbar'), n=cart.length;
+  const m=idsOf('mp3').length, w=idsOf('wav').length;
+  const total = mp3Total(m) + w*PRICE.wav;
+  document.body.classList.toggle('has-cart', n>0);
+  bar.hidden = n===0;
   bar.classList.toggle('on', n>0);
-  $('#bcount').textContent=n;
-  $('#bnames').textContent=bundle.map(id=>beats.find(b=>b.id===id).t).join(', ');
-  if(n===5){
-    if(PAY.bundle){a.href=PAY.bundle;a.target='_blank';a.rel='noopener';}
-    else{a.removeAttribute('target');a.href=mail('Beat bundle order (5 beats, MP3) – $75','Hi, I\'d like the 5-beat MP3 bundle ($75):\n\n'+bundle.map(id=>{const b=beats.find(x=>x.id===id);return '- '+b.t+' ('+b.bpm+' BPM'+(b.k?', '+b.k:'')+')';}).join('\n')+'\n\nPlease send payment details.\n\nName:\nArtist/project name (for credit):\n');}
-    a.setAttribute('aria-disabled','false');a.style.opacity=1;a.style.pointerEvents='auto';
-  } else {a.href='#';a.setAttribute('aria-disabled','true');a.style.opacity=.5;a.style.pointerEvents='none';a.textContent='Pick '+(5-n)+' more · $75';}
-  if(n===5)a.textContent='Order bundle · $75';
+  $('#ccount').textContent = n;
+  $('#ctotal').textContent = '$'+total;
+  let note='';
+  if(m===5) note = '5 MP3s check out at the $75 bundle price.';
+  else if(m && w) note = 'MP3s and WAVs are two checkouts, because they are different products.';
+  $('#cnote').textContent = note;
+  $('#citems').innerHTML = cart.map((x,i)=>{
+    const b=beats.find(z=>z.id===x.id);
+    const name=b?b.t:x.id;
+    const price=x.type==='wav'?PRICE.wav:PRICE.mp3;
+    return '<div class="item"><div class="nm">'+esc(name)+'</div><div class="meta">'+x.type.toUpperCase()+' · $'+price+'</div>'+
+      '<button class="btn rm" type="button" data-rm="'+i+'" aria-label="Remove '+esc(name)+' '+x.type+'">Remove</button></div>';
+  }).join('');
+  const acts=[];
+  if(m){
+    const url=checkoutUrl('mp3');
+    const label = m===5 ? 'Checkout 5 MP3s · $75' : 'Checkout '+m+' MP3'+(m>1?'s':'')+' · $'+mp3Total(m);
+    if(url) acts.push('<a class="btn pri" href="'+esc(url)+'" target="_blank" rel="noopener">'+label+'</a>');
+  }
+  if(w){
+    const url=checkoutUrl('wav');
+    const label = 'Checkout '+w+' WAV'+(w>1?'s':'')+' · $'+(w*PRICE.wav);
+    if(url) acts.push('<a class="btn pri" href="'+esc(url)+'" target="_blank" rel="noopener">'+label+'</a>');
+  }
+  $('#cacts').innerHTML = acts.join('');
 }
 function play(id){
   const b=beats.find(x=>x.id===id);
@@ -203,10 +287,8 @@ function play(id){
 $('#list').addEventListener('click',e=>{
   const art=e.target.closest('.beat'); if(!art) return; const id=art.dataset.id;
   if(e.target.closest('.play')) play(id);
-  else if(e.target.closest('.bund')){
-    const i=bundle.indexOf(id);
-    if(i>=0) bundle.splice(i,1); else if(bundle.length<5) bundle.push(id); else {alert('Your bundle already has 5 beats. Remove one first.');}
-    updBundle(); render();
+  else if(e.target.closest('[data-add]')){
+    addOrRemove(id, e.target.closest('[data-add]').dataset.add);
   } else if(e.target.closest('.bar')){
     if(current!==id){ play(id); return; }
     const r=e.target.closest('.bar').getBoundingClientRect(); if(aud.duration) aud.currentTime=((e.clientX-r.left)/r.width)*aud.duration;
@@ -217,7 +299,11 @@ $('#list').addEventListener('keydown',e=>{
   if(e.key==='ArrowRight') aud.currentTime=Math.min(aud.duration||0,aud.currentTime+5);
   if(e.key==='ArrowLeft') aud.currentTime=Math.max(0,aud.currentTime-5);
 });
-$('#bclear').onclick=()=>{bundle=[];updBundle();render();};
+$('#citems').addEventListener('click',e=>{
+  const btn=e.target.closest('[data-rm]'); if(!btn) return;
+  cart.splice(+btn.dataset.rm,1); saveCart(); updCart(); render();
+});
+$('#cclear').onclick=()=>{cart=[];saveCart();updCart();render();};
 aud.addEventListener('timeupdate',()=>{
   const a=document.querySelector('.beat.playing'); if(!a) return;
   const d=aud.duration||60;
@@ -227,15 +313,19 @@ aud.addEventListener('timeupdate',()=>{
 });
 const setBtn=()=>{const a=document.querySelector('.beat.playing .play'); if(a) a.textContent=aud.paused?'▶':'❚❚';};
 aud.addEventListener('play',setBtn); aud.addEventListener('pause',setBtn);
-aud.addEventListener('ended',()=>{ // play next in current list
+aud.addEventListener('ended',()=>{
   const ids=[...document.querySelectorAll('.beat')].map(x=>x.dataset.id), i=ids.indexOf(current);
   if(i>=0&&i<ids.length-1) play(ids[i+1]); else setBtn();
 });
-['q','bmin','bmax','key','sort'].forEach(id=>$('#'+id).addEventListener('input',()=>{const c=current,t=aud.currentTime;render();}));
+['q','bmin','bmax','key','sort'].forEach(id=>$('#'+id).addEventListener('input',()=>{render();}));
+loadCart();
 fetch('beats.json').then(r=>r.json()).then(d=>{
   beats=d;
+  const known=new Set(d.map(b=>b.id));
+  cart=cart.filter(x=>known.has(x.id) && (x.type==='mp3' || (x.type==='wav' && d.find(b=>b.id===x.id&&b.w))));
+  saveCart();
   [...new Set(d.map(b=>b.k).filter(Boolean))].sort().forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;$('#key').appendChild(o);});
-  render(); updBundle();
+  render(); updCart();
 });
 $('#yr').textContent=new Date().getFullYear();
 </script>
