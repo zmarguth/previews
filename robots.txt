@@ -1,8 +1,12 @@
-# Demo concept sites should not be indexed. The public sales page is allowed.
+# Demo concept sites should not be indexed. The public sales page and beat store are allowed.
 # Some crawlers only honor /robots.txt at the host root; demos also use a noindex meta tag.
 User-agent: *
 Allow: /agency
 Allow: /agency/
 Allow: /previews/agency
 Allow: /previews/agency/
+Allow: /beats
+Allow: /beats/
+Allow: /previews/beats
+Allow: /previews/beats/
 Disallow: /
