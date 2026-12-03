@@ -82,7 +82,7 @@ footer{margin-top:50px;padding:24px 0;border-top:1px solid var(--line);color:var
     <span class="chip"><b>$50</b> WAV lease</span>
     <span class="chip"><b>$75</b> any 5 beats (MP3)</span>
   </div>
-  <div class="notice" id="notice">Online checkout is coming soon. For now, “Buy” opens an email order request to 1sereneprod@gmail.com, and you’ll get payment details and your files by email once the order is confirmed.</div>
+  <div class="notice" id="notice">Online checkout is open. Buy takes you to Stripe — enter the beat name(s) when asked. Your full file is emailed after payment. Questions: 1sereneprod@gmail.com.</div>
 </header>
 
 <div class="controls" role="search">
@@ -132,20 +132,21 @@ footer{margin-top:50px;padding:24px 0;border-top:1px solid var(--line);color:var
 <audio id="aud" preload="none"></audio>
 <script>
 /* ============================================================
-   STRIPE PAYMENT LINKS  — TURN ON REAL CHECKOUT HERE
-   Stripe charges are not enabled yet (account pending ID verification).
-   When they are, paste a Stripe Payment Link URL for each product below.
+   STRIPE PAYMENT LINKS
    If a URL is filled in, the Buy button goes to Stripe checkout instead
-   of opening an email order request.
-     PAY.bundle        -> link for the $75 five-beat bundle (MP3)
-     PAY.beats["id"]   -> { mp3: "https://buy.stripe.com/...", wav: "https://buy.stripe.com/..." }
-   Beat ids are the "id" values in beats.json (also the preview file names).
+   of opening an email order request. Buyers enter the beat name(s) in a
+   required "Beat name(s)" field on the Stripe checkout page.
+     PAY.mp3           -> $20 MP3 lease
+     PAY.wav           -> $50 WAV lease
+     PAY.bundle        -> $75 five-beat bundle (MP3)
+     PAY.beats["id"]   -> optional per-beat override { mp3, wav }
+   Delivery/contact email: 1sereneprod@gmail.com
    ============================================================ */
 const PAY = {
-  bundle: "",   // e.g. "https://buy.stripe.com/xxxx"
-  beats: {
-    // "what-155-b": { mp3: "", wav: "" },
-  }
+  mp3: "https://buy.stripe.com/fZubJ10b2cBTcF61Uhb7y02",
+  wav: "https://buy.stripe.com/9B6aEX9LC8lDeNeaqNb7y03",
+  bundle: "https://buy.stripe.com/00wdR9f5WcBTgVm9mJb7y04",
+  beats: {}
 };
 const EMAIL = "1sereneprod@gmail.com";
 const PRICE = {mp3:20, wav:50, bundle:75};
@@ -156,7 +157,7 @@ const fmt = s => { s=Math.max(0,Math.floor(s||0)); return Math.floor(s/60)+':'+S
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function mail(subject, body){ return 'mailto:'+EMAIL+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body); }
 function buyLink(b, type){
-  const p = PAY.beats[b.id] && PAY.beats[b.id][type];
+  const p = (PAY.beats[b.id] && PAY.beats[b.id][type]) || PAY[type];
   if (p) return {href:p, ext:true};
   const lic = type==='wav' ? 'WAV lease ($50)' : 'MP3 lease ($20)';
   return {href: mail('Beat order: '+b.t+' – '+lic,

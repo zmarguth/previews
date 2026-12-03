@@ -283,6 +283,10 @@
     .plan li::before { content: ""; position: absolute; left: 0; top: .55em; width: 10px; height: 6px; border-left: 2px solid var(--copper); border-bottom: 2px solid var(--copper); transform: rotate(-45deg); }
     .plan:not(.featured) li { color: #E4DFD6; }
     .fine { margin-top: 28px; color: #B7B1A6; font-size: 0.95rem; max-width: 46rem; }
+    .pricing .ctas { margin-top: 22px; }
+    .pricing .ctas .btn.ghost { color: var(--cream); border-color: rgba(247,243,236,.45); }
+    .plan-pay { margin-top: 24px; }
+
     .fine a { color: var(--cream); }
     .extra { margin-top: 14px; color: #B7B1A6; font-size: 0.95rem; }
 
@@ -538,6 +542,7 @@
               <li>One round of revisions before launch</li>
               <li>Typically live within 5 business days of approval and your content</li>
             </ul>
+            <p class="plan-pay"><a class="btn primary" href="https://buy.stripe.com/9B64gz9LCbxPbB2aqNb7y00" target="_blank" rel="noopener">Pay $499 setup</a></p>
           </article>
           <article class="plan">
             <div class="label">Optional care plan</div>
@@ -549,26 +554,21 @@
               <li>Small text and hours edits (up to 30 minutes a month)</li>
               <li>Uptime check</li>
             </ul>
+            <p class="plan-pay"><a class="btn ghost" href="https://buy.stripe.com/dRm28r1f6atL48AgPbb7y01" target="_blank" rel="noopener">Start $25/month care plan</a></p>
           </article>
         </div>
         <p class="extra">Want an extra page, a photo gallery, or a booking embed? Those are $100 each.</p>
-        <p class="fine">No charge until you approve the demo in writing. After approval, a 50% deposit ($250) starts the build-out and the balance is due at launch — or pay the $499 in full and I’ll include the first month of the care plan at no charge. Payment links will be posted here once billing is fully set up. Until then, email or call me and I’ll walk you through payment when you’re ready.</p>
+        <p class="fine">No charge until you approve the demo in writing. After approval, a 50% deposit ($250) starts the build-out and the balance is due at launch — or pay the $499 in full and I’ll include the first month of the care plan at no charge. Use the payment buttons below when you’re ready, or email or call me and I’ll walk you through it.</p>
 
         <!--
-          PAYMENT LINKS — add Stripe Payment Link URLs here once
-          charges_enabled is true and card_payments is active on
-          acct_1UiMcJE1E072f8jB. Do not publish placeholders.
-
-          Setup (one-time $499):
-            product  prod_Vjqokq8uYN9F2l
-            price    price_1UiN7LE1E072f8jBOGLPUsQV
-            <a class="btn primary" href="PAYMENT_LINK_SETUP">Pay $499 setup</a>
-
-          Care plan ($25/month):
-            product  prod_VjqxIDtTCOG4xj
-            price    price_1UiNFWE1E072f8jBVeHmetvc
-            <a class="btn ghost" href="PAYMENT_LINK_CARE">Start $25/month care plan</a>
+          Live Stripe Payment Links (acct_1UiMcJE1E072f8jB, livemode)
+          Setup $499:  prod_Vjqokq8uYN9F2l / price_1UiN7LE1E072f8jBOGLPUsQV / plink_1UichkE1E072f8jBTYHaUCmP
+          Care $25/mo: prod_VjqxIDtTCOG4xj / price_1UiNFWE1E072f8jBVeHmetvc / plink_1UichlE1E072f8jBwr71nhRz
         -->
+        <div class="ctas">
+          <a class="btn primary" href="https://buy.stripe.com/9B64gz9LCbxPbB2aqNb7y00" target="_blank" rel="noopener">Pay $499 setup</a>
+          <a class="btn ghost" href="https://buy.stripe.com/dRm28r1f6atL48AgPbb7y01" target="_blank" rel="noopener">Start $25/month care plan</a>
+        </div>
       </div>
     </section>
 
@@ -742,7 +742,7 @@
           </details>
           <details>
             <summary>How do I pay?</summary>
-            <p>I’ll send you a payment link when you’re ready. Until then, email or call me to get started on a free demo. There is no charge until you approve the work in writing.</p>
+            <p>After you approve the demo in writing, you can pay the $499 setup and optionally start the $25/month care plan with the buttons in the Pricing section. You can also email or call me and I’ll send the link. There is no charge until you approve the work in writing.</p>
           </details>
         </div>
       </div>
