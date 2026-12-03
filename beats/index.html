@@ -23,6 +23,9 @@ a{color:var(--acc2)}
 .wrap{max-width:1000px;margin:0 auto;padding:0 18px}
 header.hero{padding:56px 0 28px}
 .brand{font-size:13px;letter-spacing:.3em;text-transform:uppercase;color:var(--mute)}
+.nav{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0 0;font-size:14px}
+.nav a{color:var(--mute);text-decoration:none;border-bottom:1px solid transparent;padding-bottom:1px}
+.nav a:hover,.nav a.on{color:var(--acc2);border-bottom-color:var(--acc2)}
 h1{font-size:clamp(44px,9vw,84px);line-height:1;margin:10px 0 12px;font-weight:800;letter-spacing:-.03em;background:linear-gradient(90deg,#fff,var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{color:var(--mute);max-width:560px;margin:0 0 22px;font-size:17px}
 .prices{display:flex;gap:10px;flex-wrap:wrap}
@@ -85,6 +88,10 @@ footer{margin-top:50px;padding:24px 0;border-top:1px solid var(--line);color:var
 <div class="wrap">
 <header class="hero">
   <div class="brand">prod serene · @serenelmao</div>
+  <nav class="nav" aria-label="Store">
+    <a class="on" href="./">For sale</a>
+    <a href="sold/">Sold</a>
+  </nav>
   <h1>serene</h1>
   <p class="sub">Beats by serene. Press play on anything, then lease the MP3 or WAV. Every beat is a 60-second preview here; you get the full-length file with your order.</p>
   <div class="prices">
@@ -181,7 +188,7 @@ const PRICE = {mp3:20, wav:50, bundle:75};
 const MAX_PER_TYPE = 8;
 const CART_KEY = "serene-cart";
 const $ = s => document.querySelector(s);
-let beats = [], cart = [], current = null;
+let beats = [], cart = [], current = null, soldCount = 0;
 const aud = $('#aud');
 const fmt = s => { s=Math.max(0,Math.floor(s||0)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -232,7 +239,7 @@ function render(){
   let L=beats.filter(b=>(!q||b.t.toLowerCase().includes(q))&&(!key||b.k===key)&&b.bpm>=lo&&b.bpm<=hi);
   const cmp={new:(a,b)=>b.d.localeCompare(a.d)||a.t.localeCompare(b.t),old:(a,b)=>a.d.localeCompare(b.d)||a.t.localeCompare(b.t),bpmu:(a,b)=>a.bpm-b.bpm,bpmd:(a,b)=>b.bpm-a.bpm,az:(a,b)=>a.t.localeCompare(b.t)}[sort];
   L.sort(cmp);
-  $('#count').textContent = L.length+' of '+beats.length+' beats';
+  $('#count').innerHTML = L.length+' of '+beats.length+' beats'+(soldCount?(' · <a href="sold/">'+soldCount+' previously leased</a>'):'');
   $('#list').innerHTML = L.map(b=>{
     const hasM=inCart(b.id,'mp3'), hasW=inCart(b.id,'wav');
     const dt=new Date(b.d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
@@ -319,12 +326,18 @@ aud.addEventListener('ended',()=>{
 });
 ['q','bmin','bmax','key','sort'].forEach(id=>$('#'+id).addEventListener('input',()=>{render();}));
 loadCart();
-fetch('beats.json').then(r=>r.json()).then(d=>{
-  beats=d;
-  const known=new Set(d.map(b=>b.id));
-  cart=cart.filter(x=>known.has(x.id) && (x.type==='mp3' || (x.type==='wav' && d.find(b=>b.id===x.id&&b.w))));
+Promise.all([
+  fetch('beats.json').then(r=>r.json()),
+  fetch('sold.json').then(r=>r.ok?r.json():[]).catch(()=>[])
+]).then(([d, sold])=>{
+  const soldList=Array.isArray(sold)?sold:[];
+  const soldIds=new Set(soldList.map(x=>x && (x.id||x)).filter(Boolean));
+  soldCount=soldIds.size;
+  beats=d.filter(b=>!soldIds.has(b.id));
+  const known=new Set(beats.map(b=>b.id));
+  cart=cart.filter(x=>known.has(x.id) && (x.type==='mp3' || (x.type==='wav' && beats.find(b=>b.id===x.id&&b.w))));
   saveCart();
-  [...new Set(d.map(b=>b.k).filter(Boolean))].sort().forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;$('#key').appendChild(o);});
+  [...new Set(beats.map(b=>b.k).filter(Boolean))].sort().forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;$('#key').appendChild(o);});
   render(); updCart();
 });
 $('#yr').textContent=new Date().getFullYear();
